@@ -1,0 +1,25 @@
+{
+  "name": "cursor-claude-bridge",
+  "version": "0.1.0",
+  "description": "Shared hooks library for Claude Code and Cursor IDE — write hooks once, run in both",
+  "main": "src/index.js",
+  "bin": {
+    "ccb": "bin/ccb.js",
+    "cursor-claude-bridge": "bin/ccb.js"
+  },
+  "scripts": {
+    "test": "jest --testPathPattern=tests/unit",
+    "test:shell": "bats tests/shell/",
+    "test:all": "jest --testPathPattern=tests/unit && bats tests/shell/"
+  },
+  "keywords": ["cursor", "claude-code", "hooks", "ai", "ide"],
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "commander": "^12.0.0",
+    "fs-extra": "^11.0.0"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}

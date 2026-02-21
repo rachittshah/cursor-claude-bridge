@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [18, 20, 22]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Jest tests
+        run: npm test
+
+      - name: Install bats
+        run: |
+          if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
+            sudo apt-get install -y bats
+          else
+            brew install bats-core
+          fi
+
+      - name: Run shell tests
+        run: bats tests/shell/
+
+      - name: Smoke test CLI
+        run: |
+          mkdir -p /tmp/ccb-smoke
+          cd /tmp/ccb-smoke
+          node $GITHUB_WORKSPACE/bin/ccb.js init --quiet
+          test -f .claude/settings.json
+          test -f .cursor/hooks.json
+          test -x .claude/hooks/lint.sh
+          echo "Smoke test passed ✅"
