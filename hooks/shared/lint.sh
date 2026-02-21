@@ -6,7 +6,7 @@ set -euo pipefail
 INPUT=$(cat)
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty')
 
-if [ -z "$FILE_PATH" ]; then
+if [ -z "$FILE_PATH" ] || [ ! -f "$FILE_PATH" ]; then
   exit 0
 fi
 
@@ -42,7 +42,8 @@ case "$EXT" in
 esac
 
 if [ $LINT_EXIT -ne 0 ] && [ -n "$LINT_OUTPUT" ]; then
-  jq -n --arg reason "Linting failed for $FILE_PATH (cursor-claude-bridge, tool=$TOOL):\n$LINT_OUTPUT" \
+  TRUNCATED=$(echo "$LINT_OUTPUT" | head -50)
+  jq -n --arg reason "Linting failed for $FILE_PATH (cursor-claude-bridge, tool=$TOOL):\n$TRUNCATED" \
     '{"decision": "block", "reason": $reason}'
   exit 0
 fi

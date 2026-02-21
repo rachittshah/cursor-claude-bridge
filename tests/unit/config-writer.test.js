@@ -69,4 +69,32 @@ describe('mergeHooks', () => {
     const result = mergeHooks({}, { hooks: { Stop: [] } });
     expect(result.hooks.Stop).toEqual([]);
   });
+
+  test('is idempotent — merging the same incoming twice does not duplicate hooks', () => {
+    const incoming = {
+      hooks: {
+        Stop: [{ hooks: [{ type: 'command', command: 'stop.sh' }] }]
+      }
+    };
+    const first = mergeHooks({}, incoming);
+    const second = mergeHooks(first, incoming);
+    expect(second.hooks.Stop).toHaveLength(1);
+  });
+
+  test('is idempotent for writeClaudeSettings — calling init twice does not duplicate', async () => {
+    const { writeClaudeSettings } = require('../../src/config-writer');
+    const fs = require('fs-extra');
+    const os = require('os');
+    const path = require('path');
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ccb-idem-'));
+    try {
+      await writeClaudeSettings(tmpDir);
+      await writeClaudeSettings(tmpDir); // second call
+      const content = await fs.readJson(path.join(tmpDir, '.claude', 'settings.json'));
+      // PostToolUse should have exactly 1 matcher group (3 hooks in it), not 2 or 3
+      expect(content.hooks.PostToolUse).toHaveLength(1);
+    } finally {
+      await fs.remove(tmpDir);
+    }
+  });
 });

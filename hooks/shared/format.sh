@@ -6,6 +6,11 @@ set -euo pipefail
 INPUT=$(cat)
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty')
 
+# Detect which AI tool is running this hook
+TOOL="unknown"
+[ -n "${CLAUDE_SESSION_ID:-}" ] && TOOL="claude-code"
+[ -n "${CURSOR_TRACE_ID:-}" ] && TOOL="cursor"
+
 if [ -z "$FILE_PATH" ] || [ ! -f "$FILE_PATH" ]; then
   exit 0
 fi

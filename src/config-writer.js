@@ -5,6 +5,20 @@ const path = require('path');
 
 const TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
 
+/**
+ * Check if a hook handler already exists in an array by command string.
+ * Used to make mergeHooks idempotent.
+ */
+function hookExists(existing, incoming) {
+  return existing.some(h =>
+    h.type === incoming.type && h.command === incoming.command
+  );
+}
+
+/**
+ * Merge two hook configs. Idempotent: does not duplicate existing entries.
+ * Running `ccb init` multiple times is safe.
+ */
 function mergeHooks(existing, incoming) {
   const result = { ...existing };
   if (!result.hooks) result.hooks = {};
@@ -13,7 +27,22 @@ function mergeHooks(existing, incoming) {
     if (!result.hooks[event]) {
       result.hooks[event] = [];
     }
-    result.hooks[event] = [...result.hooks[event], ...groups];
+    for (const group of groups) {
+      // Deduplicate by hook command within each matcher group
+      const newHooks = (group.hooks || []).filter(
+        h => !result.hooks[event].some(
+          existingGroup => (existingGroup.hooks || []).some(
+            eh => hookExists([eh], h)
+          )
+        )
+      );
+      if (newHooks.length > 0) {
+        result.hooks[event] = [
+          ...result.hooks[event],
+          { ...group, hooks: newHooks }
+        ];
+      }
+    }
   }
   return result;
 }

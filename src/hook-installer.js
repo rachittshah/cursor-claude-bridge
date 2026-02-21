@@ -10,7 +10,7 @@ function listAvailableHooks() {
 }
 
 async function installHooks(projectRoot, options = {}) {
-  const { overwrite = true } = options;
+  const { overwrite = false } = options;
   const targetDir = path.join(projectRoot, '.claude', 'hooks');
   await fs.ensureDir(targetDir);
 
